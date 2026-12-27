@@ -1,0 +1,85 @@
+<svg width="1200" height="600" viewBox="0 0 1200 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f1a24"/>
+      <stop offset="1" stop-color="#14263a"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3fb68b"/>
+      <stop offset="1" stop-color="#7fe0b8"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#7fe0b8"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="600" fill="url(#bg)"/>
+
+  <g stroke="#23384d" stroke-width="1" opacity="0.5">
+    <line x1="0" y1="150" x2="1200" y2="150"/>
+    <line x1="0" y1="450" x2="1200" y2="450"/>
+    <line x1="420" y1="0" x2="420" y2="600"/>
+    <line x1="820" y1="0" x2="820" y2="600"/>
+  </g>
+
+  <!-- RFID tag / coil on the left -->
+  <g transform="translate(90,210)">
+    <rect width="220" height="150" rx="16" fill="#1b2c3e" stroke="#3fb68b" stroke-width="3"/>
+    <g fill="none" stroke="#7fe0b8" stroke-width="3" opacity="0.9">
+      <rect x="28" y="28" width="164" height="94" rx="10"/>
+      <rect x="44" y="44" width="132" height="62" rx="8" opacity="0.6"/>
+      <rect x="60" y="60" width="100" height="30" rx="6" opacity="0.35"/>
+    </g>
+    <text x="110" y="182" fill="#8fa6bd" font-family="monospace" font-size="18" text-anchor="middle">125 kHz tag</text>
+  </g>
+
+  <!-- 125 kHz field waves -->
+  <g stroke="#7fe0b8" stroke-width="2.5" fill="none" opacity="0.8">
+    <path d="M330 250 q18 -28 36 0 q18 28 36 0"/>
+    <path d="M330 285 q18 -34 36 0 q18 34 36 0"/>
+    <path d="M330 320 q18 -28 36 0 q18 28 36 0"/>
+  </g>
+
+  <!-- RDM6300 clone board in the middle, with lifted-leg mod -->
+  <g transform="translate(470,170)">
+    <rect width="300" height="230" rx="14" fill="#13332a" stroke="#3fb68b" stroke-width="3"/>
+    <!-- the unmarked MCU -->
+    <rect x="186" y="56" width="78" height="92" rx="6" fill="#0b141d" stroke="#5b7183" stroke-width="2"/>
+    <!-- legs -->
+    <g stroke="#8fa6bd" stroke-width="3">
+      <line x1="186" y1="72" x2="168" y2="72"/>
+      <line x1="186" y1="96" x2="168" y2="96"/>
+      <line x1="186" y1="120" x2="168" y2="120"/>
+      <line x1="186" y1="144" x2="168" y2="144"/>
+    </g>
+    <!-- lifted leg 5 (highlighted) -->
+    <line x1="186" y1="72" x2="160" y2="56" stroke="#ffcf5a" stroke-width="3.5"/>
+    <circle cx="160" cy="56" r="5" fill="#ffcf5a"/>
+    <!-- LM358 -->
+    <rect x="44" y="92" width="86" height="56" rx="6" fill="#0b141d" stroke="#5b7183" stroke-width="2"/>
+    <text x="87" y="125" fill="#5b7183" font-family="monospace" font-size="13" text-anchor="middle">LM358</text>
+    <text x="150" y="212" fill="#8fa6bd" font-family="monospace" font-size="18" text-anchor="middle">RDM6300 clone</text>
+  </g>
+
+  <!-- ESP32 on the right -->
+  <g transform="translate(900,200)">
+    <rect width="210" height="170" rx="12" fill="#1b2c3e" stroke="#3fb68b" stroke-width="3"/>
+    <rect x="70" y="30" width="70" height="110" rx="6" fill="#0b141d" stroke="#5b7183" stroke-width="2"/>
+    <text x="105" y="90" fill="#7fe0b8" font-family="monospace" font-size="15" text-anchor="middle">ESP32</text>
+    <g fill="#3fb68b"><rect x="8" y="24" width="10" height="10" rx="2"/><rect x="8" y="48" width="10" height="10" rx="2"/><rect x="8" y="72" width="10" height="10" rx="2"/><rect x="8" y="96" width="10" height="10" rx="2"/><rect x="8" y="120" width="10" height="10" rx="2"/></g>
+  </g>
+
+  <!-- connections -->
+  <g stroke="url(#line)" stroke-width="3" marker-end="url(#arrow)" fill="none">
+    <line x1="775" y1="250" x2="895" y2="250"/>
+    <line x1="895" y1="320" x2="775" y2="320"/>
+  </g>
+  <text x="835" y="238" fill="#ffcf5a" font-family="monospace" font-size="13" text-anchor="middle">coil drive</text>
+  <text x="835" y="342" fill="#7fe0b8" font-family="monospace" font-size="13" text-anchor="middle">tag signal</text>
+
+  <!-- title -->
+  <text x="90" y="90" fill="#eaf3ef" font-family="monospace" font-size="40" font-weight="bold">RDM6300 → read + write</text>
+  <text x="92" y="128" fill="#8fa6bd" font-family="monospace" font-size="20">an ESP32 drives the coil a cheap clone can only read</text>
+
+  <text x="90" y="560" fill="#3fb68b" font-family="monospace" font-size="16">125 kHz · EM4100 · T5577 · C software decode</text>
+</svg>

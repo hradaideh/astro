@@ -1,0 +1,79 @@
+---
+title: 'Working With What You Have: Teaching a Read-Only RFID Board to Write'
+description: 'A £2 RDM6300 only reads 125 kHz tags. Rather than buy a writer, I kept the half of the board worth keeping — the coil and op-amp — and let an ESP32 do the rest: drive the carrier, decode EM4100, and write T5577 blanks.'
+pubDate: '2026-12-27'
+heroImage: '/blog/rdm6300-writer.svg'
+---
+
+import { Mermaid } from '../../components/Mermaid';
+
+The RDM6300 is the cheapest way to add 125 kHz RFID to a microcontroller: a coil, an op-amp, a tiny MCU, and a serial line that spits out tag IDs. It only **reads**, and only **EM4100**. I wanted to **write** too — to clone a tag onto a rewritable **T5577** blank.
+
+The shop answer is "buy a writer." But the board in front of me already had everything a writer needs; it just wasn't wired to use it. So I didn't buy anything — I repurposed what was on the bench.
+
+Code's on GitHub: [hradaideh/esp32-multitool](https://github.com/hradaideh/esp32-multitool) (`firmware/rdm6300-writer`).
+
+---
+
+### Keep the good half, drop the rest
+
+The valuable part of an RDM6300 is its analogue front end — a tuned coil and an op-amp that recovers a tag's faint signal. That's the hard thing to build, and it was already built and tuned.
+
+The only part I didn't want was the MCU, and it happened to be an unmarked clone I couldn't reprogram anyway. (There's a [nice custom firmware](https://www.programming-electronics-diy.xyz/2024/07/custom-rdm6300-firmware-rfid.html) that adds writing, but only for boards with a specific Silicon Labs chip — not mine.) So instead of fighting it, I left it powered but idle and gave its two jobs to an ESP32: drive the coil, and read the signal back. Writing a T5577 is then just chopping the carrier on and off in the right pattern — easy on a GPIO.
+
+### Finding the two wires that matter
+
+The chip's unmarked and every clone is wired differently, so there's no pinout to look up. I found the two useful legs by watching them: a quick sketch on the ESP32 — one pin through a 10k resistor, touched to each leg with a tag on the coil.
+
+| Leg | On a probe               | What it is                                  |
+| --- | ------------------------ | ------------------------------------------- |
+| 5   | ~125 kHz, 49% duty       | Coil drive — lift it, drive the pad instead |
+| 7   | ~2 kHz, moves with a tag | Tag signal — tap it                         |
+
+I lift leg 5 off its pad so the dead MCU lets go of the coil, drive that bare pad from the ESP32, and tap leg 7 for the signal. Everything's 3.3V; each wire goes through a small series resistor.
+
+<Mermaid
+  client:load
+  chart={`graph LR
+    ESP[ESP32] -- "drive, GPIO25" --> PAD[Leg 5 pad]
+    PAD --> COIL[Coil]
+    COIL -. 125 kHz .-> TAG[Tag]
+    TAG -. load mod .-> LM[LM358]
+    LM --> SIG[Leg 7]
+    SIG -- "read, GPIO27" --> ESP
+
+    style PAD fill:#fff3cd
+    style SIG fill:#d4edda`}
+
+/>
+
+### Reading, then writing
+
+The ESP32 samples leg 7 and decodes EM4100 in software — Manchester at RF/64, so it just measures pulse widths and checks parity. It worked first time on one board and failed flat on a second, where the signal sat low at ~25% duty and never crossed a fixed threshold. The fix was to let the threshold follow the signal's own average instead of assuming a clean 50% swing. After that it read every time, and the idle MCU's own serial output agreed on every ID — a nice sanity check.
+
+Writing is the easy half: a T5577 takes the ID in two blocks plus a mode word, sent by briefly dropping the carrier, then you read it back to confirm. A small serial menu does the rest:
+
+```text
+2  Save the card on the coil (to copy)
+3  Clone saved ID onto a blank T5577
+5  Safe rewrite test (writes, verifies, restores)
+8  Connection check (coil / signal / module)
+```
+
+One thing worth knowing: **EM4100 cards are read-only** — you always clone _onto_ a T5577, never onto another EM4100. And the copy reads identically afterwards, so label the blank or you'll never tell them apart.
+
+### The board I cooked
+
+Mid-project the first module died. The diagnostic said the signal leg was stuck high, which looked like a short — but every rail tested clean. The real clue was the **5V line sagging to 2.4V**: I'd overheated the op-amp while reworking the leg next to it. Lesson learned: lift the leg gently, keep the iron brief, and measure the supply before blaming the signal. A fresh clone, soldered with a lighter hand, brought it all back.
+
+### Why bother
+
+Because a "read-only reader" was never really read-only — it was good hardware wearing a firmware straitjacket. The locked chip stopped being a problem the moment I stopped trying to reprogram it and routed around it instead. Total cost: one spare RDM6300 and an afternoon with a probe and a soldering iron.
+
+---
+
+**References**
+
+- [T5577 (ATA5577C) datasheet](https://ww1.microchip.com/downloads/en/DeviceDoc/ATA5577C-Read-Write-LF-RFID-IDIC-100-to-150-kHz-Data-Sheet-DS70005357B.pdf) — block layout and write timing
+- [EM4100 protocol](https://www.priority1design.com.au/em4100_protocol.html) — the 64-bit frame and parity
+- [Custom RDM6300 firmware](https://www.programming-electronics-diy.xyz/2024/07/custom-rdm6300-firmware-rfid.html) — the firmware route, if your board has the right chip
